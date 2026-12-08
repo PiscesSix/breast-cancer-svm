@@ -1,8 +1,8 @@
 // Login / registration against the database API (bcrypt + JWT).
-import { dbApi } from "../api.js?v=20261005";
-import { getAuth, setAuth } from "../auth.js?v=20261005";
-import { icon } from "../icons.js?v=20261005";
-import { esc, toast } from "../ui.js?v=20261005";
+import { dbApi } from "../api.js?v=20261208";
+import { getAuth, setAuth, hubLoginUrl } from "../auth.js?v=20261208";
+import { icon } from "../icons.js?v=20261208";
+import { esc, toast } from "../ui.js?v=20261208";
 
 export default {
   title: "Đăng nhập",
@@ -21,6 +21,7 @@ export default {
               <button type="button" data-mode="register" class="${mode === "register" ? "active" : ""}" style="flex:1">Đăng ký</button>
             </div>
             ${auth ? `<div class="notice info" style="margin-bottom:14px">${icon("circle-check", 18)}Đang đăng nhập bằng <b>${esc(auth.user.username)}</b>.</div>` : ""}
+            <a class="btn" href="${hubLoginUrl()}" style="width:100%;justify-content:center;margin-bottom:14px">Đăng nhập bằng tài khoản chung (Hub)</a>
             <form id="authForm" class="stack" style="gap:14px" novalidate>
               <label class="field">Tên đăng nhập
                 <input class="input" name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\\-]+"></label>

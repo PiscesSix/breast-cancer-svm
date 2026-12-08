@@ -8,12 +8,12 @@
 // The form opens pre-filled with the default record from GET /samples/default (WDBC ID 842302) and its
 // prediction; "Đặt lại" brings that record back. Links such as /?sample=malignant&auto=1 load a random
 // test sample instead and predict at once (demo, screenshots).
-import { dbApi, modelApi } from "../api.js?v=20261005";
-import { getAuth } from "../auth.js?v=20261005";
-import { chart, cssVar } from "../charts.js?v=20261005";
-import { icon } from "../icons.js?v=20261005";
-import { confusion, currentThreshold, labelAt, saveThreshold, testScores } from "../threshold.js?v=20261005";
-import { CLASS_COLORS, CLASS_VI, errorState, esc, toast } from "../ui.js?v=20261005";
+import { dbApi, modelApi } from "../api.js?v=20261208";
+import { getAuth } from "../auth.js?v=20261208";
+import { chart, cssVar } from "../charts.js?v=20261208";
+import { icon } from "../icons.js?v=20261208";
+import { confusion, currentThreshold, labelAt, saveThreshold, testScores } from "../threshold.js?v=20261208";
+import { CLASS_COLORS, CLASS_VI, errorState, esc, toast } from "../ui.js?v=20261208";
 
 // Kaggle / UCI column stems (as in the mockup) and the Vietnamese name shown as a tooltip.
 const MEASURES = [

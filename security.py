@@ -14,6 +14,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 import settings
+from hub_auth_client import HubAuthError, HubVerifier
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -42,7 +43,29 @@ def create_token(user_id: int, username: str) -> tuple[str, int]:
     return jwt.encode(payload, settings.jwt_secret(), algorithm=settings.JWT_ALGORITHM), lifetime
 
 
+# --- Dang nhap chung (Hub Auth): token RS256 do dich vu xac thuc trung tam ky, xac minh bang JWKS ---
+_hub = HubVerifier()
+# db_api dat ham nay de doi (claims) -> id tai khoan cuc bo; API mo hinh khong cham CSDL nen id = 0.
+hub_user_resolver = None
+
+
+def _decode_hub_token(token: str) -> dict:
+    try:
+        claims = _hub.verify(token)
+    except HubAuthError as exc:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc)) from None
+    sub = str(claims["sub"])
+    # Ten cuc bo luon la hub-<id>, KHONG dung ten do nguoi dung chon, de khong ai mao danh "admin".
+    return {"id": hub_user_resolver(claims) if hub_user_resolver else 0, "username": f"hub-{sub}"}
+
+
 def decode_token(token: str) -> dict:
+    try:
+        alg = jwt.get_unverified_header(token).get("alg")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token không hợp lệ") from None
+    if alg == "RS256":
+        return _decode_hub_token(token)
     try:
         payload = jwt.decode(token, settings.jwt_secret(), algorithms=[settings.JWT_ALGORITHM])
     except jwt.ExpiredSignatureError:
