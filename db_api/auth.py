@@ -7,8 +7,10 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 
+import secrets
+
 import security
-from db_api.db import get_conn, utc_now
+from db_api.db import connect, get_conn, utc_now
 from db_api.explorer import viewer_usernames
 
 router = APIRouter(prefix="/auth", tags=["Tài khoản"])
@@ -46,6 +48,8 @@ def create_user(conn, username: str, password: str) -> int:
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(body: Credentials, conn=Depends(get_conn)):
     """Create an account (password hashed with bcrypt) and log it in."""
+    if body.username.lower().startswith("hub-"):
+        raise HTTPException(409, "Tiền tố hub- dành cho tài khoản đăng nhập chung")
     if body.username.lower() in viewer_usernames():
         raise HTTPException(409, "Tên đăng nhập này được dành riêng")
     try:
@@ -71,3 +75,22 @@ def me(user: dict = Depends(security.current_user), conn=Depends(get_conn)):
         raise HTTPException(401, "Tài khoản không còn tồn tại")
     count = conn.execute("SELECT COUNT(*) FROM predictions WHERE user_id = ?", (user["id"],)).fetchone()[0]
     return {**dict(row), "n_predictions": count}
+
+
+def _resolve_hub_user(claims: dict) -> int:
+    """Tai khoan Hub -> tai khoan cuc bo `hub-<sub>` (tao lan dau, khong co mat khau dang nhap duoc)."""
+    name = f"hub-{claims['sub']}"
+    conn = connect()
+    try:
+        row = conn.execute("SELECT id FROM users WHERE username = ?", (name,)).fetchone()
+        if row is not None:
+            return row["id"]
+        try:  # mat khau ngau nhien khong ai biet: tai khoan nay chi vao duoc bang token Hub
+            return create_user(conn, name, secrets.token_urlsafe(32))
+        except Exception:  # hai request dau tien cung luc
+            return conn.execute("SELECT id FROM users WHERE username = ?", (name,)).fetchone()["id"]
+    finally:
+        conn.close()
+
+
+security.hub_user_resolver = _resolve_hub_user
