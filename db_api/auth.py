@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
+import secrets
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
-
-import secrets
 
 import security
 from db_api.db import connect, get_conn, utc_now

@@ -42,7 +42,8 @@ def test_hub_user_named_admin_cannot_open_sql_page(client, hub_token):
 
 
 def test_bad_hub_tokens_are_rejected(client, hub_token):
-    assert client.get("/db/auth/me", headers={"Authorization": f"Bearer {hub_token(iss='http://evil')}"}).status_code == 401
+    evil = {"Authorization": f"Bearer {hub_token(iss='http://evil')}"}
+    assert client.get("/db/auth/me", headers=evil).status_code == 401
     assert client.get("/db/auth/me", headers={"Authorization": f"Bearer {hub_token(exp=-5)}"}).status_code == 401
 
 

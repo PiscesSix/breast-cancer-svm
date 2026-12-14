@@ -18,7 +18,6 @@ import urllib.request
 
 import jwt
 
-
 # Gia tri cong khai (khong bi mat) cua Hub Auth dang chay; co the ghi de bang bien moi truong.
 DEFAULT_JWKS_URL = "https://psix-hub-auth.onrender.com/.well-known/jwks.json"
 DEFAULT_ISSUER = "https://psix-hub-auth.onrender.com"
