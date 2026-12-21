@@ -56,7 +56,14 @@ def _decode_hub_token(token: str) -> dict:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc)) from None
     sub = str(claims["sub"])
     # Ten cuc bo luon la hub-<id>, KHONG dung ten do nguoi dung chon, de khong ai mao danh "admin".
-    return {"id": hub_user_resolver(claims) if hub_user_resolver else 0, "username": f"hub-{sub}"}
+    # `role` nam trong token da ky boi Hub Auth nen tin duoc (khac voi `username` do nguoi dung chon).
+    return {"id": hub_user_resolver(claims) if hub_user_resolver else 0, "username": f"hub-{sub}",
+            "role": "admin" if claims.get("role") == "admin" else "user"}
+
+
+def admin_usernames() -> set[str]:
+    """Tai khoan cuc bo duoc coi la quan tri (cung danh sach voi trang SQL: SQL_VIEWER_USERS, mac dinh `admin`)."""
+    return {u.lower() for u in settings.csv_list("SQL_VIEWER_USERS", "admin")}
 
 
 def decode_token(token: str) -> dict:
@@ -72,7 +79,9 @@ def decode_token(token: str) -> dict:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Phiên đăng nhập đã hết hạn, hãy đăng nhập lại") from None
     except jwt.InvalidTokenError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token không hợp lệ") from None
-    return {"id": int(payload["sub"]), "username": payload.get("username", "")}
+    username = payload.get("username", "")
+    return {"id": int(payload["sub"]), "username": username,
+            "role": "admin" if username.lower() in admin_usernames() else "user"}
 
 
 def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> dict:
@@ -84,3 +93,13 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(_bea
             headers={"WWW-Authenticate": "Bearer"},
         )
     return decode_token(credentials.credentials)
+
+
+def require_admin(user: dict = Depends(current_user)) -> dict:
+    """Dependency cho thao tac nang/ghi de mo hinh (train, reload): chi quan tri.
+
+    Quan tri = tai khoan cuc bo trong SQL_VIEWER_USERS, hoac tai khoan Hub co claim role=admin do Hub Auth ky.
+    """
+    if user.get("role") != "admin":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Chỉ quản trị viên được phép thực hiện thao tác này")
+    return user

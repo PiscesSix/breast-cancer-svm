@@ -191,8 +191,8 @@ def models_metrics():
 
 
 @router.post("/models/train", tags=["So sánh mô hình"])
-def models_train(user: dict = Depends(security.current_user)):
-    """Retrain and re-evaluate the five classifiers (needs a JWT from the database API)."""
+def models_train(user: dict = Depends(security.require_admin)):
+    """Retrain and re-evaluate the five classifiers (admin only: 401 without a token, 403 for non-admin accounts)."""
     if not _train_lock.acquire(blocking=False):
         raise HTTPException(409, "Đang có một lần train khác chạy, hãy thử lại sau ít giây")
     try:

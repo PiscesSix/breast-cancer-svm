@@ -19,9 +19,12 @@ def hub_token(monkeypatch):
     v._fetched = time.time()
     monkeypatch.setattr(security, "_hub", v)
 
-    def make(sub="77", username="admin", iss="http://hub", exp=3600):
+    def make(sub="77", username="admin", iss="http://hub", exp=3600, role=None):
         now = int(time.time())
-        return jwt.encode({"iss": iss, "sub": sub, "username": username, "iat": now, "exp": now + exp}, key,
+        claims = {"iss": iss, "sub": sub, "username": username, "iat": now, "exp": now + exp}
+        if role:
+            claims["role"] = role
+        return jwt.encode(claims, key,
                           algorithm="RS256", headers={"kid": "k1"})
     return make
 
@@ -49,3 +52,9 @@ def test_bad_hub_tokens_are_rejected(client, hub_token):
 
 def test_cannot_register_reserved_hub_prefix(client):
     assert client.post("/db/auth/register", json={"username": "hub-1", "password": "secret123"}).status_code == 409
+
+
+def test_train_needs_admin_role_not_a_username(client, hub_token):
+    assert client.post("/models/train", headers={"Authorization": f"Bearer {hub_token(username='admin')}"}).status_code == 403
+    assert client.post("/models/train", headers={"Authorization": f"Bearer {hub_token(role='user')}"}).status_code == 403
+    assert security.require_admin({"role": "admin"}) == {"role": "admin"}

@@ -173,6 +173,24 @@ def health():
             "threshold_malignant": service.threshold}
 
 
+@app.get("/ready", tags=["Dịch vụ"])
+def ready():
+    """Readiness: 200 when the artifact is loaded and usable, 503 otherwise."""
+    return JSONResponse(status_code=200 if service.ready else 503,
+                        content={"ready": service.ready, "error": service.error})
+
+
+@app.get("/model/info", tags=["Dịch vụ"])
+def model_info():
+    """Standard model card shared by DA1-DA4: version, training date and headline metrics."""
+    require_model()
+    md = service.metadata
+    return {"service": "da2-breast-cancer", "model_name": md.get("model_name"), "model_version": md["model_version"],
+            "trained_at": md.get("train_date"), "metrics": md.get("test_metrics"),
+            "data": {"n_train": md.get("n_train"), "n_test": md.get("n_test"), "data_hash": md.get("data_hash")},
+            "threshold_malignant": md.get("threshold_malignant")}
+
+
 @app.get("/metadata", tags=["Dịch vụ"])
 def metadata():
     """Version, feature names and bounds, class mapping, threshold, training summary and warning."""

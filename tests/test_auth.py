@@ -41,3 +41,13 @@ def test_me_needs_a_valid_token(client, user):
 
 def test_model_training_needs_login(client):
     assert client.post("/models/train").status_code == 401
+
+
+def test_model_training_forbidden_for_ordinary_user(client, user):
+    assert client.post("/models/train", headers=user["headers"]).status_code == 403
+
+
+def test_ready_and_model_info(client):
+    assert client.get("/ready").status_code == 200
+    info = client.get("/model/info").json()
+    assert info["service"] == "da2-breast-cancer" and info["model_version"] and info["trained_at"] and info["metrics"]
