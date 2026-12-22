@@ -30,3 +30,7 @@ def test_every_module_url_carries_the_same_version(client):
             assert match, f"{js.name}: {spec} has no ?v="
             tokens.add(match.group(1))
     assert len(tokens) == 1, tokens
+
+
+def test_favicon_served(client):
+    assert client.get("/favicon.ico").status_code == 200 and client.get("/favicon.svg").status_code == 200
